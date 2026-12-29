@@ -33,7 +33,16 @@ The portable Windows test binary built on Linux is not a full Windows installer.
 ## Android
 
 Android cannot silently replace an application. Use the OS installation prompt.
-The package ID and signing certificate must remain the same for in-place upgrades.
+The package ID (`com.nron.editor`), monotonically increasing `versionCode`
+(`MAJOR * 1_000_000 + MINOR * 1_000 + PATCH`, set reproducibly in
+`tools/android-config.cjs`), and signing certificate must remain the same for
+in-place upgrades so users never lose local IndexedDB data.
+
+Publisher Android signing certificate (SHA-256 fingerprint, configured via
+GitHub Actions secrets for both `release.yml` and `android-test.yml`):
+
+- `97:13:10:7E:C6:27:DE:D5:AB:AC:DC:8B:83:63:E0:1A:0A:8D:FE:3C:5B:AD:16:45:9D:EB:A0:62:C1:B6:EF:F9`
+
 Configure these repository secrets for release signing:
 
 - `ANDROID_KEYSTORE_BASE64`

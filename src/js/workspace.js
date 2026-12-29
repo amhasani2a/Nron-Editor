@@ -21,6 +21,9 @@
       interval: null,
     },
     libraryLimit: 40,
+    writingLog: {},
+    lastBackupAt: 0,
+    lastWordCounts: new Map(),
   };
 
   function toFaDigits(v) {
@@ -77,55 +80,64 @@
     return family;
   }
 
+  async function ensureFontFamily(fontId) {
+    const id = fontId || "Vazirmatn";
+    const builtIn = ["Vazirmatn", "Tahoma", "Arial", "'Roboto Mono'"];
+    if (builtIn.includes(id)) return id;
+    const bundled = wsState.bundledFonts.find((f) => f.id === id);
+    if (bundled) {
+      const family = await registerFontFace(
+        bundled.id,
+        bundled.name,
+        `assets/fonts-extra/${bundled.file}`,
+      );
+      return `'${family}', 'Vazirmatn', sans-serif`;
+    }
+    const custom = wsState.userFonts.find((f) => f.id === id);
+    if (custom && custom.data) {
+      const family = await registerFontFace(custom.id, custom.name, custom.data);
+      return `'${family}', 'Vazirmatn', sans-serif`;
+    }
+    return "Vazirmatn";
+  }
+
   async function applyWritingFont(fontId) {
     wsState.writingFont = fontId || "Vazirmatn";
-    const builtIn = ["Vazirmatn", "Tahoma", "Arial", "'Roboto Mono'"];
-    if (builtIn.includes(wsState.writingFont)) {
-      document.documentElement.style.setProperty(
-        "--editor-font",
-        wsState.writingFont,
-      );
+    try {
+      const family = await ensureFontFamily(wsState.writingFont);
+      document.documentElement.style.setProperty("--editor-font", family);
       const sel = document.getElementById("font-select");
       if (sel) sel.value = wsState.writingFont;
-      return;
+    } catch (e) {
+      console.warn("خطا در بارگذاری فونت:", e);
     }
+  }
 
-    const bundled = wsState.bundledFonts.find(
-      (f) => f.id === wsState.writingFont,
+  async function setWritingFont(fontId) {
+    await applyWritingFont(fontId);
+    await saveSetting("writing_font", wsState.writingFont);
+  }
+
+  let logSaveTimer = null;
+  function trackWords(tabId, words) {
+    if (!tabId) return;
+    const prev = wsState.lastWordCounts.get(tabId);
+    wsState.lastWordCounts.set(tabId, words);
+    if (prev === undefined || words <= prev) return;
+    const delta = words - prev;
+    if (delta > 5000) return; // ignore bulk paste/import spikes in streak delta
+    wsState.writingLog = NronWorkspaceModel.recordWritingLog(
+      wsState.writingLog,
+      delta,
     );
-    if (bundled) {
-      try {
-        const family = await registerFontFace(
-          bundled.id,
-          bundled.name,
-          `assets/fonts-extra/${bundled.file}`,
-        );
-        document.documentElement.style.setProperty(
-          "--editor-font",
-          `'${family}', 'Vazirmatn', sans-serif`,
-        );
-      } catch (e) {
-        console.warn("خطا در بارگذاری فونت:", e);
-      }
-      return;
-    }
+    clearTimeout(logSaveTimer);
+    logSaveTimer = setTimeout(() => {
+      saveSetting("writing_log", wsState.writingLog).catch(console.error);
+    }, 1500);
+  }
 
-    const custom = wsState.userFonts.find((f) => f.id === wsState.writingFont);
-    if (custom && custom.data) {
-      try {
-        const family = await registerFontFace(
-          custom.id,
-          custom.name,
-          custom.data,
-        );
-        document.documentElement.style.setProperty(
-          "--editor-font",
-          `'${family}', 'Vazirmatn', sans-serif`,
-        );
-      } catch (e) {
-        console.warn("خطا در بارگذاری فونت شخصی:", e);
-      }
-    }
+  function getStreak() {
+    return NronWorkspaceModel.calcStreak(wsState.writingLog);
   }
 
   function syncFontSelectOptions() {
@@ -210,19 +222,39 @@
       const sort = box.querySelector("#lib-sort")?.value || "created";
 
       const cols = NronWorkspaceModel.collections(state.tabs);
-      const res = NronWorkspaceModel.filter(state.tabs, {
-        query: q,
-        status,
-        collection,
-        sort,
-        limit: wsState.libraryLimit,
-      });
+      const isBookMode = Boolean(collection && status === "active" && !q);
+      const res = isBookMode
+        ? (() => {
+            const items = NronWorkspaceModel.chapters(state.tabs, collection);
+            return { total: items.length, items: items.slice(0, wsState.libraryLimit) };
+          })()
+        : NronWorkspaceModel.filter(state.tabs, {
+            query: q,
+            status,
+            collection,
+            sort,
+            limit: wsState.libraryLimit,
+          });
+      const st = getStreak();
+      const remindBackup = NronWorkspaceModel.needsBackupReminder(
+        wsState.lastBackupAt,
+        state.tabs,
+      );
 
       box.innerHTML = `
         <div class="modal-head">
           <h3>کتابخانه اسناد</h3>
           <button class="icon-btn" id="lib-close" aria-label="بستن">✕</button>
         </div>
+        <div class="streak-banner">
+          <span>📅 ${escapeText(NronWorkspaceModel.formatJalali(Date.now()))}</span>
+          <span>🔥 عادت نوشتن: ${toFaDigits(st.streak)} روز · امروز ${toFaDigits(st.todayWords)} کلمه</span>
+        </div>
+        ${
+          remindBackup
+            ? `<div class="backup-banner"><span>⚠ بیش از ۷ روز از آخرین پشتیبان‌گیری گذشته است.</span><button class="btn sm btn-primary" id="lib-backup-now">گرفتن پشتیبان</button></div>`
+            : ""
+        }
         <div class="workspace-actions">
           <button class="btn btn-primary" id="lib-new-doc">＋ سند جدید</button>
           <button class="btn" id="lib-open-templates">قالب‌ها</button>
@@ -234,8 +266,8 @@
             <option value="archived" ${status === "archived" ? "selected" : ""}>بایگانی</option>
             <option value="all" ${status === "all" ? "selected" : ""}>همه</option>
           </select>
-          <select id="lib-col" title="مجموعه">
-            <option value="">همه مجموعه‌ها</option>
+          <select id="lib-col" title="مجموعه / کتاب">
+            <option value="">همه مجموعه‌ها / کتاب‌ها</option>
             ${cols.map((c) => `<option value="${escapeText(c)}" ${c === collection ? "selected" : ""}>${escapeText(c)}</option>`).join("")}
           </select>
           <select id="lib-sort" title="مرتب‌سازی">
@@ -244,6 +276,17 @@
             <option value="name" ${sort === "name" ? "selected" : ""}>الفبایی</option>
           </select>
         </div>
+        ${
+          isBookMode && res.items.length > 0
+            ? `<div class="workspace-actions" id="book-export-bar">
+                <span class="muted">حالت کتاب «${escapeText(collection)}» (${toFaDigits(res.total)} فصل):</span>
+                <button class="btn sm" data-book-export="docx">خروجی یکجا DOCX</button>
+                <button class="btn sm" data-book-export="epub">EPUB</button>
+                <button class="btn sm" data-book-export="html">HTML چاپی</button>
+                <button class="btn sm" data-book-export="md">MD</button>
+              </div>`
+            : ""
+        }
         <div id="lib-list"></div>
         ${res.total > res.items.length ? `<div class="workspace-actions"><button class="btn" id="lib-more">نمایش بیشتر (${toFaDigits(res.total - res.items.length)})</button></div>` : ""}
       `;
@@ -252,22 +295,53 @@
       if (!res.items.length) {
         listEl.innerHTML = `<p class="muted">سندی با این مشخصات پیدا نشد.</p>`;
       } else {
-        res.items.forEach((t) => {
+        res.items.forEach((t, idx) => {
           const row = document.createElement("div");
           row.className = "document-row";
           const openBtn = document.createElement("button");
           openBtn.className = "document-open";
-          openBtn.innerHTML = `${escapeText(t.title || "بی‌نام")}<small>${t.collection ? `مجموعه: ${escapeText(t.collection)} · ` : ""}${t.archived ? "بایگانی‌شده" : "فعال"}</small>`;
+          const jDate = NronWorkspaceModel.formatJalali(
+            t.updatedAt || t.createdAt,
+            true,
+          );
+          openBtn.innerHTML = `${isBookMode ? `${toFaDigits(idx + 1)}. ` : ""}${escapeText(t.title || "بی‌نام")}<small>${t.collection ? `پروژه: ${escapeText(t.collection)} · ` : ""}${jDate ? `${escapeText(jDate)} · ` : ""}${t.archived ? "بایگانی‌شده" : "فعال"}</small>`;
           openBtn.onclick = async () => {
             overlay.classList.add("hidden");
             await switchTab(t.id);
           };
 
+          row.append(openBtn);
+
+          if (isBookMode) {
+            const ordWrap = document.createElement("div");
+            ordWrap.className = "chapter-order-btns";
+            for (const [delta, label] of [
+              [-1, "↑"],
+              [1, "↓"],
+            ]) {
+              const mv = document.createElement("button");
+              mv.className = "btn sm";
+              mv.textContent = label;
+              mv.title = delta < 0 ? "انتقال فصل به بالا" : "انتقال فصل به پایین";
+              mv.onclick = async () => {
+                const updated = NronWorkspaceModel.reorderChapter(
+                  state.tabs,
+                  t.id,
+                  delta,
+                );
+                for (const ch of updated) await dbPut("tabs", ch);
+                render();
+              };
+              ordWrap.appendChild(mv);
+            }
+            row.append(ordWrap);
+          }
+
           const colBtn = document.createElement("button");
           colBtn.className = "btn sm";
-          colBtn.textContent = "مجموعه";
+          colBtn.textContent = "پروژه";
           colBtn.onclick = async () => {
-            const vals = await askDialog("نام مجموعه", [
+            const vals = await askDialog("نام مجموعه / کتاب", [
               { label: "مجموعه (خالی برای حذف)", value: t.collection || "" },
             ]);
             if (!vals) return;
@@ -286,10 +360,19 @@
             render();
           };
 
-          row.append(openBtn, colBtn, archBtn);
+          row.append(colBtn, archBtn);
           listEl.appendChild(row);
         });
       }
+
+      box.querySelector("#lib-backup-now")?.addEventListener("click", () => {
+        overlay.classList.add("hidden");
+        document.getElementById("btn-backup")?.click();
+      });
+      box.querySelectorAll("[data-book-export]").forEach((btn) => {
+        btn.onclick = () =>
+          window.exportBook?.(collection, btn.getAttribute("data-book-export"));
+      });
 
       box.querySelector("#lib-close").onclick = () =>
         overlay.classList.add("hidden");
@@ -357,11 +440,17 @@
           <div class="template-excerpt">${escapeText(excerpt)}</div>
         `;
         choice.onclick = async () => {
+          const today = NronWorkspaceModel.formatJalali(Date.now());
+          const isDaily = tpl.id === "daily-journal";
           const tab = {
             id: NronSafety.id(),
             createdAt: Date.now(),
-            title: tpl.name,
-            content: NronSafety.html(tpl.content),
+            title: isDaily && today ? `${tpl.name} — ${today}` : tpl.name,
+            content: NronSafety.html(
+              isDaily && today
+                ? tpl.content.replace("<h1>روزنوشت</h1>", `<h1>روزنوشت — ${escapeText(today)}</h1>`)
+                : tpl.content,
+            ),
             history: [],
           };
           window.addToHistory?.(tab, "ایجاد از قالب");
@@ -701,6 +790,12 @@
         wsState.pomodoro = NronWorkspaceModel.clampTimer(map.get("pomodoro"));
         wsState.timer.remainingSec = wsState.pomodoro.work * 60;
       }
+      if (map.has("writing_log") && typeof map.get("writing_log") === "object") {
+        wsState.writingLog = map.get("writing_log") || {};
+      }
+      if (map.has("last_backup_at")) {
+        wsState.lastBackupAt = Number(map.get("last_backup_at")) || 0;
+      }
 
       syncFontSelectOptions();
       if (map.has("writing_font")) {
@@ -729,5 +824,10 @@
     showTemplates,
     showPersonalize,
     showTimer,
+    ensureFontFamily,
+    applyWritingFont,
+    setWritingFont,
+    trackWords,
+    getStreak,
   };
 })();

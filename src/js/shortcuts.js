@@ -6,6 +6,10 @@ window.addEventListener('keydown', (e) => {
   const inField = !inEditor && (tag === 'INPUT' || tag === 'TEXTAREA' || (t && t.isContentEditable));
   if (!ctrl) {
     if (e.key === 'F11') { e.preventDefault(); toggleZenMode(); }
+    if (e.shiftKey && e.code === 'Space' && inEditor) {
+      e.preventDefault();
+      if (typeof window.insertZwnj === 'function') window.insertZwnj();
+    }
     return;
   }
   if (inField) {

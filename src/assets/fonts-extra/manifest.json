@@ -1,62 +1,50 @@
 [
   {
-    "id": "notonaskharabic",
-    "name": "Noto Naskh Arabic",
-    "file": "notonaskharabic.ttf",
+    "id": "sahel",
+    "name": "ساحل (Sahel)",
+    "file": "sahel.woff2",
     "persianMissing": []
   },
   {
-    "id": "notosansarabic",
-    "name": "Noto Sans Arabic",
-    "file": "notosansarabic.ttf",
+    "id": "shabnam",
+    "name": "شبنم (Shabnam)",
+    "file": "shabnam.woff2",
     "persianMissing": []
   },
   {
-    "id": "amiri",
-    "name": "Amiri",
-    "file": "amiri.ttf",
+    "id": "samim",
+    "name": "صمیم (Samim)",
+    "file": "samim.woff2",
     "persianMissing": []
   },
   {
-    "id": "markazitext",
-    "name": "Markazi Text",
-    "file": "markazitext.ttf",
+    "id": "parastoo",
+    "name": "پرستو (Parastoo)",
+    "file": "parastoo.woff2",
     "persianMissing": []
   },
   {
-    "id": "elmessiri",
-    "name": "El Messiri",
-    "file": "elmessiri.ttf",
+    "id": "nahid",
+    "name": "ناهید (Nahid)",
+    "file": "nahid.woff2",
+    "persianMissing": []
+  },
+  {
+    "id": "estedad",
+    "name": "استعداد (Estedad)",
+    "file": "estedad.woff2",
     "persianMissing": []
   },
   {
     "id": "lalezar",
-    "name": "Lalezar",
-    "file": "lalezar.ttf",
+    "name": "لاله‌زار (Lalezar)",
+    "file": "lalezar.woff2",
     "persianMissing": []
   },
   {
-    "id": "changa",
-    "name": "Changa",
-    "file": "changa.ttf",
-    "persianMissing": []
-  },
-  {
-    "id": "cairo",
-    "name": "Cairo",
-    "file": "cairo.ttf",
-    "persianMissing": []
-  },
-  {
-    "id": "rakkas",
-    "name": "Rakkas",
-    "file": "rakkas.ttf",
-    "persianMissing": []
-  },
-  {
-    "id": "lateef",
-    "name": "Lateef",
-    "file": "lateef.ttf",
+    "id": "nastaliq",
+    "name": "نستعلیق (Noto Nastaliq)",
+    "file": "nastaliq.woff2",
     "persianMissing": []
   }
 ]

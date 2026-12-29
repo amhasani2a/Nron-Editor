@@ -1,5 +1,11 @@
 /* Reproducible post-init settings; no workstation paths or signing keys. */
 const fs = require("node:fs");
+const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+const match = /^(\d+)\.(\d+)\.(\d+)/.exec(String(pkg.version || "0.2.0"));
+const versionCode = match
+  ? Number(match[1]) * 1000000 + Number(match[2]) * 1000 + Number(match[3])
+  : 2000;
+
 const path = "src-tauri/gen/android/gradle.properties";
 let text = fs.readFileSync(path, "utf8");
 const settings = {
@@ -17,7 +23,10 @@ for (const [key, value] of Object.entries(settings)) {
     : text + "\n" + key + "=" + value;
 }
 fs.writeFileSync(path, text + "\n");
-console.log("Android: bounded Gradle memory, one worker, in-process Kotlin.");
+console.log(
+  `Android: bounded Gradle memory, pinned applicationId com.nron.editor, versionCode=${versionCode}, versionName=${pkg.version}.`,
+);
+
 // Keep the fix reproducible after `tauri android init` on CI and other machines.
 fs.copyFileSync(
   "native/android/MainActivity.kt",
@@ -36,5 +45,26 @@ const appGradle = "src-tauri/gen/android/app/build.gradle.kts";
 let gradle = fs
   .readFileSync(appGradle, "utf8")
   .replace(/compileSdk = \d+/, "compileSdk = 36")
-  .replace(/targetSdk = \d+/, "targetSdk = 36");
+  .replace(/targetSdk = \d+/, "targetSdk = 36")
+  .replace(/applicationId = "[^"]+"/, 'applicationId = "com.nron.editor"');
+
+if (/versionCode\s*=/.test(gradle)) {
+  gradle = gradle.replace(/versionCode\s*=\s*[^\n]+/, `versionCode = ${versionCode}`);
+} else {
+  gradle = gradle.replace(
+    'applicationId = "com.nron.editor"',
+    `applicationId = "com.nron.editor"\n        versionCode = ${versionCode}`,
+  );
+}
+if (/versionName\s*=/.test(gradle)) {
+  gradle = gradle.replace(
+    /versionName\s*=\s*[^\n]+/,
+    `versionName = "${pkg.version}"`,
+  );
+} else {
+  gradle = gradle.replace(
+    `versionCode = ${versionCode}`,
+    `versionCode = ${versionCode}\n        versionName = "${pkg.version}"`,
+  );
+}
 fs.writeFileSync(appGradle, gradle);

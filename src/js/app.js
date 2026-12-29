@@ -111,15 +111,49 @@ function setupEventListeners() {
 
   document
     .getElementById("font-select")
-    .addEventListener("change", (e) =>
-      executeCommand("fontName", e.target.value),
-    );
+    .addEventListener("change", async (e) => {
+      const val = e.target.value;
+      const sel = window.getSelection();
+      const hasRange =
+        !state.isSourceMode &&
+        sel &&
+        sel.rangeCount > 0 &&
+        !sel.isCollapsed &&
+        DOM.visualEditor.contains(sel.anchorNode);
+      if (hasRange && window.NronWorkspace?.ensureFontFamily) {
+        const family = await window.NronWorkspace.ensureFontFamily(val);
+        executeCommand("fontName", family);
+      } else if (window.NronWorkspace?.setWritingFont) {
+        await window.NronWorkspace.setWritingFont(val);
+      } else {
+        executeCommand("fontName", val);
+      }
+    });
   document
     .getElementById("format-select")
     .addEventListener("change", (e) =>
       executeCommand("formatBlock", e.target.value),
     );
   document.getElementById("btn-table").addEventListener("click", insertTable);
+  document.getElementById("btn-poem")?.addEventListener("click", insertPoem);
+  document
+    .getElementById("btn-footnote")
+    ?.addEventListener("click", insertFootnote);
+  document
+    .getElementById("btn-note")
+    ?.addEventListener("click", insertDraftNote);
+  DOM.visualEditor.addEventListener("click", async (e) => {
+    const fn = e.target.closest?.(".nron-fn");
+    if (!fn) return;
+    e.preventDefault();
+    const vals = await askDialog("ویرایش پانویس (خالی برای حذف)", [
+      { label: "متن پانویس", value: fn.getAttribute("title") || "" },
+    ]);
+    if (!vals) return;
+    if (!vals[0]) fn.remove();
+    else fn.setAttribute("title", vals[0]);
+    scheduleSave("ویرایش پانویس");
+  });
   document
     .getElementById("btn-image")
     .addEventListener("click", () =>
@@ -512,6 +546,64 @@ async function insertTable() {
   executeCommand("insertHTML", html);
 }
 
+function insertZwnj() {
+  if (state.isSourceMode) {
+    const el = DOM.sourceEditor;
+    el.setRangeText("\u200c", el.selectionStart, el.selectionEnd, "end");
+    scheduleSave();
+    return;
+  }
+  executeCommand("insertText", "\u200c");
+}
+window.insertZwnj = insertZwnj;
+
+async function insertPoem() {
+  if (state.isSourceMode) return;
+  saveSelection();
+  const vals = await askDialog("درج بیت / شعر", [
+    { label: "مصرع اول" },
+    { label: "مصرع دوم" },
+  ]);
+  if (!vals || (!vals[0] && !vals[1])) return;
+  restoreSelection();
+  const html =
+    `<div class="nron-poem"><div class="nron-bayt">` +
+    `<span class="nron-hemistich">${escapeText(vals[0] || "مصرع اول")}</span>` +
+    `<span class="nron-hemistich">${escapeText(vals[1] || "مصرع دوم")}</span>` +
+    `</div></div><p></p>`;
+  executeCommand("insertHTML", html);
+}
+window.insertPoem = insertPoem;
+
+async function insertFootnote() {
+  if (state.isSourceMode) return;
+  saveSelection();
+  const vals = await askDialog("درج پانویس", [{ label: "توضیح یا ارجاع پانویس" }]);
+  if (!vals || !vals[0]) return;
+  restoreSelection();
+  const safeTitle = escapeText(vals[0]).replace(/"/g, "&quot;");
+  executeCommand(
+    "insertHTML",
+    `<sup class="nron-fn" title="${safeTitle}">[*]</sup>&#8203;`,
+  );
+}
+window.insertFootnote = insertFootnote;
+
+async function insertDraftNote() {
+  if (state.isSourceMode) return;
+  saveSelection();
+  const vals = await askDialog("یادداشت نویسنده (در چاپ و خروجی حذف می‌شود)", [
+    { label: "متن یادداشت" },
+  ]);
+  if (!vals || !vals[0]) return;
+  restoreSelection();
+  executeCommand(
+    "insertHTML",
+    `<aside class="nron-note">${escapeText(vals[0])}</aside><p></p>`,
+  );
+}
+window.insertDraftNote = insertDraftNote;
+
 async function insertLink() {
   if (state.isSourceMode) return;
   saveSelection();
@@ -598,6 +690,7 @@ async function updateStats() {
   DOM.wordCount.textContent = `\u06a9\u0644\u0645\u0627\u062a: ${toFa(s.words)}`;
   DOM.charCount.textContent = `\u0646\u0648\u06cc\u0633\u0647: ${toFa(s.chars_no_space)}`;
   DOM.readTime.textContent = `\u0645\u0637\u0627\u0644\u0639\u0647: ${toFa(s.reading_time_min)} \u062f\u0642\u06cc\u0642\u0647`;
+  window.NronWorkspace?.trackWords?.(loadedTabId, s.words);
 }
 
 function typewriterScroll() {

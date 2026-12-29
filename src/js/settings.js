@@ -66,6 +66,18 @@ window.addEventListener('DOMContentLoaded', () => {
     save('typewriter', e.target.checked);
   });
 
+  const PAGE_MAP = { A4: 'A4', roghi: '145mm 215mm', vaziri: '170mm 240mm' };
+  const applyPageSize = (val) => {
+    const key = PAGE_MAP[val] ? val : 'A4';
+    root.dataset.pageSize = key;
+    setVar('--print-page-size', PAGE_MAP[key]);
+    document.querySelectorAll('#seg-page-size button').forEach(b =>
+      b.classList.toggle('active', b.getAttribute('data-page-val') === key));
+    save('pdf_page_size', key);
+  };
+  document.querySelectorAll('#seg-page-size button').forEach(b =>
+    b.addEventListener('click', () => applyPageSize(b.getAttribute('data-page-val'))));
+
   (async () => {
     await window.dbReady;
     const all = await dbGetAll('settings');
@@ -77,5 +89,6 @@ window.addEventListener('DOMContentLoaded', () => {
     const o = get('bg_opacity'); if (o) { setVar('--editor-bg-opacity', o.value); op.value = o.value; document.getElementById('op-val').textContent = o.value; }
     const bg = get('bg_image'); if (bg && /^data:image\/(png|jpeg|webp|gif);base64,/.test(bg.value)) setVar('--bg-image', `url('${bg.value}')`);
     const t = get('typewriter'); if (t && t.value) { tw.checked = true; document.getElementById('app').classList.add('typewriter'); }
+    const ps = get('pdf_page_size'); if (ps && PAGE_MAP[ps.value]) applyPageSize(ps.value);
   })();
 });

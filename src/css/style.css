@@ -178,11 +178,19 @@ select,input,textarea{font-family:inherit; color:inherit}
   color:var(--text);
 }
 #visual-editor:empty::before{content:"شروع به نوشتن کنید..."; color:var(--text-dim)}
-#visual-editor h1{font-size:1.9em; margin:.6em 0 .3em}
-#visual-editor h2{font-size:1.5em; margin:.6em 0 .3em}
-#visual-editor h3{font-size:1.25em; margin:.5em 0 .3em}
-#visual-editor p{margin:.5em 0}
-#visual-editor blockquote{border-inline-start:3px solid var(--accent); padding-inline-start:14px; color:var(--text-dim); margin:.6em 0}
+#visual-editor h1{font-size:1.9em; margin:.6em 0 .3em; unicode-bidi:plaintext}
+#visual-editor h2{font-size:1.5em; margin:.6em 0 .3em; unicode-bidi:plaintext}
+#visual-editor h3{font-size:1.25em; margin:.5em 0 .3em; unicode-bidi:plaintext}
+#visual-editor p{margin:.5em 0; unicode-bidi:plaintext}
+#visual-editor li{unicode-bidi:plaintext}
+#visual-editor blockquote{border-inline-start:3px solid var(--accent); padding-inline-start:14px; color:var(--text-dim); margin:.6em 0; unicode-bidi:plaintext}
+#visual-editor .nron-poem{margin:1em 0; padding:10px 14px; border-inline-start:2px solid var(--accent); background:color-mix(in srgb, var(--surface-2) 45%, transparent); border-radius:var(--radius-sm)}
+#visual-editor .nron-bayt{display:grid; grid-template-columns:1fr 1fr; gap:18px; margin:.35em 0}
+#visual-editor .nron-hemistich{min-width:0; text-align:justify; text-align-last:justify}
+@media (max-width:560px){#visual-editor .nron-bayt{grid-template-columns:1fr; gap:4px}#visual-editor .nron-hemistich{text-align:start; text-align-last:auto}}
+#visual-editor .nron-fn{display:inline-block; padding:0 5px; margin:0 2px; border-radius:4px; background:color-mix(in srgb, var(--accent) 22%, transparent); color:var(--accent); font-size:.75em; cursor:pointer; vertical-align:super}
+#visual-editor .nron-note{margin:.7em 0; padding:8px 12px; border:1px dashed var(--warn); border-radius:var(--radius-sm); background:color-mix(in srgb, var(--warn) 10%, transparent); color:var(--text-dim); font-size:.88em}
+#visual-editor .nron-note::before{content:"یادداشت نویسنده (غیرچاپی): "; color:var(--warn); font-weight:600}
 #visual-editor pre{background:var(--surface-2); padding:12px; border-radius:var(--radius-sm); font-family:'Roboto Mono',monospace; direction:ltr; overflow-x:auto}
 #visual-editor img{max-width:100%; border-radius:6px; margin:6px 0}
 #visual-editor table{border-collapse:collapse; width:100%; margin:10px 0}
@@ -371,12 +379,35 @@ input[type=range]{accent-color:var(--accent); width:100%}
 }
 
 /* ---------- PRINT (PDF export) ---------- */
+@page{
+  size:var(--print-page-size, A4);
+  margin:20mm;
+  @bottom-center{ content:counter(page, persian); font-family:'Vazirmatn',Tahoma,sans-serif; font-size:10pt; }
+}
 @media print{
-  .header,.toolbar,.doc-tabs,.sidebar,.source-panel,.statusbar,.bottom-nav,.find-bar,#source-editor{display:none !important}
+  .header,.toolbar,.doc-tabs,.sidebar,.source-panel,.statusbar,.bottom-nav,.find-bar,#source-editor,.lock-overlay{display:none !important}
   .app,.workspace,.editor-wrapper{display:block; height:auto; overflow:visible}
   body{background:#fff; color:#000; overflow:visible}
   #visual-editor{padding:0; color:#000; background:#fff; direction:var(--editor-dir)}
+  #visual-editor .nron-note{display:none !important}
 }
+
+/* ---------- SPELLCHECK, TELEGRAM, LOCK, STREAK ---------- */
+.spell-section{margin:14px 0}
+.spell-section h4{font-size:13px; color:var(--text-dim); margin-bottom:8px}
+.spell-item{display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:8px 10px; border:1px solid var(--border); border-radius:var(--radius-sm); margin-bottom:6px; background:var(--surface-2)}
+.spell-word{font-weight:700; color:var(--warn); margin-inline-end:6px}
+.spell-chip{background:var(--bg-2); border:1px solid var(--border); border-radius:6px; padding:4px 9px; font-size:12px}
+.spell-chip:hover{border-color:var(--accent); color:var(--accent)}
+.tg-part{border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px; margin-bottom:10px; background:var(--surface-2)}
+.tg-part-head{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; font-size:12px; color:var(--text-dim)}
+.tg-part pre{white-space:pre-wrap; font-family:var(--editor-font); font-size:13px; max-height:190px; overflow-y:auto; margin:0; line-height:1.7}
+.lock-overlay{position:fixed; inset:0; z-index:9999; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:16px}
+.lock-card{max-width:360px}
+.lock-error{color:var(--danger); font-size:12px; margin:4px 0 8px}
+.streak-banner,.backup-banner{padding:10px 12px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface-2); font-size:13px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap}
+.backup-banner{border-color:var(--warn)}
+.chapter-order-btns{display:flex; gap:4px; flex-shrink:0}
 
 /* ---------- SCROLLBARS ---------- */
 ::-webkit-scrollbar{width:9px; height:9px}
