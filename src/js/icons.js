@@ -34,6 +34,12 @@ window.addEventListener("DOMContentLoaded", () => {
     book: "M12 5C9 3 5 3 2 4v16c4-1 7-1 10 1 3-2 6-2 10-1V4c-3-1-7-1-10 1v16",
     format: "M4 4h16M12 4v17M8 21h8",
     table: "M3 3h18v18H3z M3 9h18M3 15h18M9 3v18M15 3v18",
+    spell: "M4 17l4-10 4 10M5.5 13.5h5M14 14l2 2 4-5",
+    poem: "M4 7h7M13 7h7M4 12h7M13 12h7M4 17h7M13 17h7",
+    footnote: "M6 5h12M6 10h9M6 19h12M16 14v3M14.5 15.5h3",
+    note: "M5 4h14v12l-4 4H5zM15 16v4M8 9h8M8 13h5",
+    zwnj: "M4 12h4M16 12h4M12 5v14",
+    telegram: "M21 4L3 11l6 2 2 6 3-4 5 4 2-15z",
   };
   function svg(name) {
     const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -86,6 +92,10 @@ window.addEventListener("DOMContentLoaded", () => {
     "btn-clear-history": "trash",
     "btn-outline": "menu",
     "btn-table": "table",
+    "btn-spell": "spell",
+    "btn-poem": "poem",
+    "btn-footnote": "footnote",
+    "btn-note": "note",
   };
   for (const [id, name] of Object.entries(ids)) {
     const b = document.getElementById(id);
@@ -111,6 +121,7 @@ window.addEventListener("DOMContentLoaded", () => {
               pdf: "book",
               docx: "write",
               epub: "book",
+              telegram: "telegram",
               html: "write",
               md: "import",
               txt: "write",

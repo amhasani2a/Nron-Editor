@@ -1,7 +1,7 @@
 /* Host for the command palette, declarative plugins and release UI. No eval. */
 window.NronStudio = (() => {
   const $ = (id) => document.getElementById(id);
-  const version = "0.1.4";
+  const version = "0.2.0";
   let plugins = [];
   let pendingTransform = null;
   const names = [
@@ -207,10 +207,32 @@ window.NronStudio = (() => {
   });
   add("statistics", "گزارش کامل آمار", "نوشتن", async () => {
     const s = await NronCore.stats(text());
+    const st = window.NronWorkspace?.getStreak?.() || { streak: 0, todayWords: 0 };
     $("stats-detail").textContent =
-      `${toFa(s.words)} کلمه · ${toFa(s.chars)} نویسه · ${toFa(s.sentences)} جمله · ${toFa(s.paragraphs)} پاراگراف · ${toFa(s.reading_time_min)} دقیقه مطالعه`;
+      `${toFa(s.words)} کلمه · ${toFa(s.chars)} نویسه · ${toFa(s.sentences)} جمله · ${toFa(s.paragraphs)} پاراگراف · ${toFa(s.reading_time_min)} دقیقه مطالعه · عادت نوشتن: ${toFa(st.streak)} روز (امروز ${toFa(st.todayWords)} کلمه)`;
     open("stats-modal");
   });
+  add("virastar", "ویراستار کامل فارسی (با حفظ قالب)", "فارسی", () =>
+    window.cleanupCurrentDoc?.(),
+  );
+  add("spellcheck-fa", "غلط‌یاب فارسی و خوانایی", "فارسی", () =>
+    window.openSpellModal?.(),
+  );
+  add("insert-poem", "درج بیت / شعر دوستونه", "درج", () =>
+    window.insertPoem?.(),
+  );
+  add("insert-footnote", "درج پانویس", "درج", () =>
+    window.insertFootnote?.(),
+  );
+  add("insert-note", "درج یادداشت غیرچاپی نویسنده", "درج", () =>
+    window.insertDraftNote?.(),
+  );
+  add("export-telegram", "خروجی و تقسیم برای تلگرام", "خروجی", () =>
+    doExport("telegram"),
+  );
+  add("lock-now", "قفل فوری برنامه", "امنیت", () =>
+    window.NronLock?.lockNow?.(),
+  );
   add("reading", "حالت فقط خواندن", "نمایش", () => {
     const locked = DOM.visualEditor.contentEditable === "false";
     DOM.visualEditor.contentEditable = String(locked);
@@ -383,7 +405,13 @@ window.NronStudio = (() => {
       }
     } catch (e) {
       $("update-status").textContent =
-        e.message || "اتصال برقرار نشد؛ بعداً دوباره تلاش کنید.";
+        (e.message || "اتصال به GitHub برقرار نشد (ممکن است محدودیت شبکه یا فیلترینگ باشد).") +
+        " می‌توانید صفحه انتشار را مستقیم در مرورگر باز کنید.";
+      $("update-link").hidden = false;
+      $("update-link").onclick = () =>
+        openRelease(
+          "https://github.com/amhasani2a/Nron-Editor/releases/latest",
+        );
     }
   }
   async function openRelease(url) {

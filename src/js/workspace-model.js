@@ -195,6 +195,106 @@ window.NronWorkspaceModel = (() => {
     return { work, break: rest };
   }
 
+  function formatJalali(ts, includeTime = false) {
+    const n = Number(ts);
+    if (!n || !Number.isFinite(n)) return "";
+    try {
+      const opts = includeTime
+        ? {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+          }
+        : { year: "numeric", month: "long", day: "numeric" };
+      return new Intl.DateTimeFormat("fa-IR-u-ca-persian", opts).format(
+        new Date(n),
+      );
+    } catch {
+      return new Date(n).toLocaleDateString("fa-IR");
+    }
+  }
+
+  function dayKey(ts = Date.now()) {
+    const d = new Date(ts);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function recordWritingLog(log = {}, deltaWords = 0, ts = Date.now()) {
+    const next = { ...(log && typeof log === "object" ? log : {}) };
+    const delta = Math.max(0, Math.round(Number(deltaWords) || 0));
+    const key = dayKey(ts);
+    if (delta > 0) next[key] = (Number(next[key]) || 0) + delta;
+    const keys = Object.keys(next).sort();
+    if (keys.length > 365) {
+      for (const old of keys.slice(0, keys.length - 365)) delete next[old];
+    }
+    return next;
+  }
+
+  function calcStreak(log = {}, ts = Date.now()) {
+    if (!log || typeof log !== "object") return { streak: 0, todayWords: 0 };
+    const today = dayKey(ts);
+    const todayWords = Number(log[today]) || 0;
+    let streak = 0;
+    const cursor = new Date(ts);
+    cursor.setHours(12, 0, 0, 0);
+    if (!todayWords) cursor.setDate(cursor.getDate() - 1);
+    for (let i = 0; i < 365; i++) {
+      const k = dayKey(cursor.getTime());
+      if ((Number(log[k]) || 0) > 0) {
+        streak++;
+        cursor.setDate(cursor.getDate() - 1);
+      } else break;
+    }
+    return { streak, todayWords };
+  }
+
+  function chapters(tabs = [], collection = "") {
+    const col = String(collection || "").trim();
+    if (!col) return [];
+    return (Array.isArray(tabs) ? tabs : [])
+      .filter((t) => t && !t.archived && (t.collection || "").trim() === col)
+      .slice()
+      .sort((a, b) => {
+        const oa = Number.isFinite(Number(a.order)) ? Number(a.order) : Infinity;
+        const ob = Number.isFinite(Number(b.order)) ? Number(b.order) : Infinity;
+        if (oa !== ob) return oa - ob;
+        return stamp(a) - stamp(b);
+      });
+  }
+
+  function reorderChapter(tabs = [], id, delta = 0) {
+    const target = tabs.find((t) => t && t.id === id);
+    if (!target || !target.collection) return [];
+    const list = chapters(tabs, target.collection);
+    const idx = list.findIndex((t) => t.id === id);
+    const swapIdx = idx + (delta < 0 ? -1 : 1);
+    if (idx < 0 || swapIdx < 0 || swapIdx >= list.length) return [];
+    const copy = list.slice();
+    const [item] = copy.splice(idx, 1);
+    copy.splice(swapIdx, 0, item);
+    copy.forEach((t, i) => {
+      t.order = i + 1;
+    });
+    return copy;
+  }
+
+  function needsBackupReminder(lastBackupAt, tabs = [], now = Date.now()) {
+    const active = (Array.isArray(tabs) ? tabs : []).filter(
+      (t) => t && !t.archived,
+    );
+    if (!active.length) return false;
+    const last = Number(lastBackupAt) || 0;
+    const weekMs = 7 * 24 * 60 * 60 * 1000;
+    if (now - last < weekMs) return false;
+    return active.some((t) => (Number(t.updatedAt) || stamp(t)) > last);
+  }
+
   return {
     looks,
     templates,
@@ -204,5 +304,12 @@ window.NronWorkspaceModel = (() => {
     collections,
     filter,
     clampTimer,
+    formatJalali,
+    dayKey,
+    recordWritingLog,
+    calcStreak,
+    chapters,
+    reorderChapter,
+    needsBackupReminder,
   };
 })();

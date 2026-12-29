@@ -35,7 +35,8 @@
       <button class="icon-btn" id="btn-commands" title="فرمان‌ها (Ctrl+Shift+P)" aria-label="فرمان‌ها">⌘</button>
       <button class="icon-btn only-desktop" id="btn-find" aria-label="جستجو" title="جستجو و جایگزینی (Ctrl+F)">🔍</button>
       <button class="icon-btn only-desktop" id="btn-gsearch" aria-label="جستجوی سراسری" title="جستجوی سراسری بین همه سندها (Ctrl+Shift+F)">🔎</button>
-      <button class="icon-btn only-desktop" id="btn-cleanup" aria-label="پاکسازی متن" title="پاکسازی نیم‌فاصله و ی/ک عربی">🧹</button>
+      <button class="icon-btn only-desktop" id="btn-cleanup" aria-label="پاکسازی متن" title="ویراستار فارسی (نیم‌فاصله، علائم، ی/ک)">🧹</button>
+      <button class="icon-btn only-desktop" id="btn-spell" aria-label="املا و خوانایی" title="غلط‌یاب فارسی و خوانایی">✓</button>
       <button class="icon-btn only-desktop" id="btn-pomodoro" aria-label="پومودورو" title="پومودورو">⏱</button>
       <button class="icon-btn only-desktop" id="btn-zen" aria-label="تمرکز" title="حالت تمرکز (F11)">⛶</button>
       <button class="icon-btn only-desktop" id="btn-theme" aria-label="تم" title="روشن/تاریک">◐</button>
@@ -46,6 +47,7 @@
           <button data-export="pdf">چاپ / PDF</button>
           <button data-export="docx">Word (DOCX)</button>
           <button data-export="epub">EPUB</button>
+          <button data-export="telegram">تلگرام (کپی / تقسیم)</button>
           <button data-export="md">Markdown</button>
           <button data-export="html">HTML</button>
           <button data-export="txt">متن ساده</button>
@@ -101,6 +103,9 @@
       <button class="icon-btn" id="btn-link" title="پیوند">🔗</button>
       <button class="icon-btn" id="btn-table" title="جدول">▦</button>
       <button class="icon-btn" id="btn-image" title="تصویر">🖼</button>
+      <button class="icon-btn" id="btn-poem" title="درج بیت / شعر">✒</button>
+      <button class="icon-btn" id="btn-footnote" title="درج پانویس">[*]</button>
+      <button class="icon-btn" id="btn-note" title="یادداشت غیرچاپی نویسنده">✎</button>
     </div>
   </div>
 
@@ -181,7 +186,8 @@
     <div class="m-actions">
       <button class="m-action" data-proxy="btn-find"><span class="mi">🔍</span>جستجو</button>
       <button class="m-action" data-proxy="btn-gsearch"><span class="mi">🔎</span>جستجوی همه</button>
-      <button class="m-action" data-proxy="btn-cleanup"><span class="mi">🧹</span>پاکسازی</button>
+      <button class="m-action" data-proxy="btn-cleanup"><span class="mi">🧹</span>ویراستار</button>
+      <button class="m-action" data-proxy="btn-spell"><span class="mi">✓</span>املا</button>
       <button class="m-action" data-proxy="btn-theme"><span class="mi">◐</span>تم</button>
       <button class="m-action" data-proxy="btn-pomodoro"><span class="mi">⏱</span>پومودورو</button>
       <button class="m-action" data-proxy="btn-zen"><span class="mi">⛶</span>تمرکز</button>
@@ -194,6 +200,7 @@
       <button class="m-action" data-export="pdf"><span class="mi">📄</span>چاپ / PDF</button>
       <button class="m-action" data-export="docx"><span class="mi">📝</span>Word</button>
       <button class="m-action" data-export="epub"><span class="mi">📖</span>EPUB</button>
+      <button class="m-action" data-export="telegram"><span class="mi">✈</span>تلگرام</button>
       <button class="m-action" data-export="md"><span class="mi">⬇</span>MD</button>
       <button class="m-action" data-export="html"><span class="mi">🌐</span>HTML</button>
       <button class="m-action" data-export="txt"><span class="mi">🅣</span>متن</button>
@@ -219,14 +226,25 @@
       <div class="setting-group"><label>شفافیت ادیتور (<span id="op-val">0.7</span>)</label>
         <input type="range" id="editor-opacity" min="0.2" max="1" step="0.05" value="0.7" /></div>
       <div class="setting-group"><label class="chk"><input type="checkbox" id="typewriter-mode" /> حالت ماشین‌تحریر (تمرکز روی خط جاری)</label></div>
+      <div class="setting-group"><label>قطع صفحه چاپ / PDF</label>
+        <div class="seg" id="seg-page-size">
+          <button data-page-val="A4" class="active">A4</button>
+          <button data-page-val="roghi">رقعی</button>
+          <button data-page-val="vaziri">وزیری</button>
+        </div>
+      </div>
       <div class="setting-group"><label>پشتیبان‌گیری کامل (همه سندها و تنظیمات)</label>
         <label class="chk"><input type="checkbox" id="backup-fonts" /> فونت‌های شخصی هم در بکاپ باشند</label>
+        <label class="chk"><input type="checkbox" id="backup-encrypt" /> رمزگذاری فایل پشتیبان (AES-256)</label>
         <div class="seg-row">
           <button class="btn sm" id="btn-backup">📦 گرفتن پشتیبان</button>
           <button class="btn sm" id="btn-restore">↩ بازیابی</button>
         </div></div>
+      <div class="setting-group"><label>امنیت و حریم خصوصی</label>
+        <button class="btn" id="btn-app-lock">تنظیم قفل محلی برنامه</button>
+      </div>
       <div class="setting-group"><button class="btn" id="btn-personalize">ظاهر، فونت‌ها و قالب‌های شخصی</button></div>
-      <div class="setting-group"><label>نسخه 0.1.4 Nron Editor</label><button class="btn" id="btn-updates">بررسی به‌روزرسانی GitHub</button></div>
+      <div class="setting-group"><label>نسخه 0.2.0 Nron Editor</label><button class="btn" id="btn-updates">بررسی به‌روزرسانی GitHub</button></div>
       <div class="modal-btns"><button class="btn btn-primary" data-close="settings-modal">بستن</button></div>
     </div>
   </div>
@@ -263,6 +281,7 @@
   </div>
 
   <div id="kbd-bar" class="kbd-bar">
+    <button data-k="zwnj" title="نیم‌فاصله">‌|‌</button>
     <button data-k="bold" title="پررنگ"><b>B</b></button>
     <button data-k="italic" title="مورب"><i>I</i></button>
     <button data-k="underline" title="زیرخط"><u>U</u></button>
@@ -288,7 +307,10 @@
   <div class="modal-overlay hidden" id="plugins-modal"><section class="modal"><div class="modal-head"><h3>پلاگین‌ها</h3><button class="icon-btn" data-close="plugins-modal">×</button></div><p class="muted">افزونه‌های سبک تبدیل متن؛ بدون اجرای کد، شبکه یا دسترسی به فایل‌ها. هر تبدیل قبل از اعمال قابل بررسی است.</p><div id="plugin-list"></div><button class="btn btn-primary" id="plugin-import">افزودن پلاگین JSON</button><input type="file" id="plugin-file" accept=".json" hidden/></section></div>
   <div class="modal-overlay hidden" id="updates-modal"><section class="modal"><div class="modal-head"><h3>به‌روزرسانی</h3><button class="icon-btn" data-close="updates-modal">×</button></div><p id="update-status" role="status"></p><pre id="release-notes"></pre><p class="muted">دریافت فقط از انتشار رسمی پروژه. در اندروید، نصب با تأیید خودتان و کلید امضای یکسان انجام می‌شود. نصب خودکار دسکتاپ به تنظیم امضای ناشر نیاز دارد.</p><div class="modal-btns"><button class="btn" id="update-link" hidden>صفحه انتشار و دانلود</button><button class="btn btn-primary" id="update-install" hidden>نصب نسخه امضاشده</button></div></section></div>
   <div class="modal-overlay hidden" id="stats-modal"><section class="modal"><div class="modal-head"><h3>آمار نوشته</h3><button class="icon-btn" data-close="stats-modal">×</button></div><p id="stats-detail"></p></section></div>
-  <div class="modal-overlay hidden" id="help-modal"><section class="modal"><div class="modal-head"><h3>میان‌برهای نوشتن</h3><button class="icon-btn" data-close="help-modal">×</button></div><dl class="shortcut-list"><dt>Ctrl / Cmd + Shift + P</dt><dd>همه فرمان‌ها</dd><dt>Ctrl / Cmd + S</dt><dd>ذخیره</dd><dt>Ctrl / Cmd + N</dt><dd>سند جدید</dd><dt>Ctrl / Cmd + F</dt><dd>جستجو و جایگزینی</dd><dt>Ctrl / Cmd + K</dt><dd>درج پیوند</dd><dt>F11 / Esc</dt><dd>ورود / خروج از تمرکز</dd></dl></section></div>
+  <div class="modal-overlay hidden" id="help-modal"><section class="modal"><div class="modal-head"><h3>میان‌برهای نوشتن</h3><button class="icon-btn" data-close="help-modal">×</button></div><dl class="shortcut-list"><dt>Ctrl / Cmd + Shift + P</dt><dd>همه فرمان‌ها</dd><dt>Shift + Space</dt><dd>درج نیم‌فاصله فارسی</dd><dt>Ctrl / Cmd + S</dt><dd>ذخیره</dd><dt>Ctrl / Cmd + N</dt><dd>سند جدید</dd><dt>Ctrl / Cmd + F</dt><dd>جستجو و جایگزینی</dd><dt>Ctrl / Cmd + K</dt><dd>درج پیوند</dd><dt>F11 / Esc</dt><dd>ورود / خروج از تمرکز</dd></dl></section></div>
+  <div class="modal-overlay hidden" id="spell-modal"><section class="modal workspace-modal" aria-label="املا و خوانایی"><div class="modal-head"><h3>غلط‌یاب فارسی و خوانایی</h3><button class="icon-btn" data-close="spell-modal">×</button></div><div id="spell-body"></div></section></div>
+  <div class="modal-overlay hidden" id="telegram-modal"><section class="modal workspace-modal" aria-label="خروجی تلگرام"><div class="modal-head"><h3>خروجی آماده تلگرام</h3><button class="icon-btn" data-close="telegram-modal">×</button></div><div id="telegram-body"></div></section></div>
+  <div class="lock-overlay hidden" id="lock-overlay" role="dialog" aria-modal="true" aria-label="قفل برنامه"><section class="modal lock-card"><h3>قفل Nron Editor</h3><p class="muted">برای دسترسی به نوشته‌ها، رمز عبور محلی خود را وارد کنید.</p><input type="password" id="lock-input" class="field" placeholder="رمز عبور" autocomplete="current-password" /><p id="lock-error" class="lock-error hidden"></p><div class="modal-btns"><button class="btn btn-primary" id="lock-unlock">باز کردن</button></div></section></div>
   <input type="file" id="img-input" hidden accept="image/*" />
   <input type="file" id="import-input" hidden accept=".txt,.md,.html,.htm" />
   <input type="file" id="restore-input" hidden accept="application/json,.json" />
@@ -296,6 +318,8 @@
 
 <script src="js/vendor.js"></script>
 <script src="js/safety.js"></script>
+<script src="js/security.js"></script>
+<script src="js/persian.js"></script>
 <script src="js/db.js"></script>
 <script src="js/core-bridge.js"></script>
 <script src="js/settings.js"></script>

@@ -1,5 +1,12 @@
 /* All HTML trust boundaries live here. No remote script or plugin code runs. */
 window.NronSafety = {
+  ALLOWED_CLASSES: new Set([
+    "nron-poem",
+    "nron-bayt",
+    "nron-hemistich",
+    "nron-fn",
+    "nron-note",
+  ]),
   html(value) {
     const safe = DOMPurify.sanitize(String(value || ""), {
       USE_PROFILES: { html: true },
@@ -30,9 +37,17 @@ window.NronSafety = {
     root
       .querySelectorAll("mark.find-hit,mark.find-current")
       .forEach((m) => m.replaceWith(...m.childNodes));
-    root
-      .querySelectorAll("[class]")
-      .forEach((el) => el.removeAttribute("class"));
+    root.querySelectorAll("[class]").forEach((el) => {
+      const kept = Array.from(el.classList).filter((c) =>
+        this.ALLOWED_CLASSES.has(c),
+      );
+      if (kept.length) el.setAttribute("class", kept.join(" "));
+      else el.removeAttribute("class");
+    });
+    root.querySelectorAll("[dir]").forEach((el) => {
+      const d = (el.getAttribute("dir") || "").toLowerCase();
+      if (!["rtl", "ltr", "auto"].includes(d)) el.removeAttribute("dir");
+    });
     root.querySelectorAll("[style]").forEach((el) => {
       const allow = [
         "font-weight",
